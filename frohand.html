@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>星球心跳 | Exoplanet Pulse</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --space-black: #050A30;
+            --space-blue: #1A1A40;
+            --neon-blue: #0075FF;
+            --neon-purple: #9D4EDD;
+            --neon-cyan: #00FFFF;
+            --light-gray: #E6E6FA;
+            --transparent-black: rgba(5, 10, 48, 0.7);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: var(--space-black);
+            color: var(--light-gray);
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px),
+                radial-gradient(circle, rgba(255,255,255,0.05) 1px, transparent 1px);
+            background-size: 50px 50px, 100px 100px;
+            background-position: 0 0, 25px 25px;
+        }
+        
+        /* 星空动画 */
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        .star {
+            position: absolute;
+            background-color: white;
+            border-radius: 50%;
+            animation: twinkle 2s infinite alternate;
+        }
+        
+        @keyframes twinkle {
+            from { opacity: 0.3; }
+            to { opacity: 1; }
+        }
+        
+        /* 导航区样式 */
+        header {
+            background-color: var(--transparent-black);
+            backdrop-filter: blur(10px);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid rgba(0, 117, 255, 0.3);
+        }
+        
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .project-title {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .project-title h1 {
+            font-size: 1.8rem;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        
+        .planet-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, var(--neon-blue), var(--space-blue));
+            animation: rotate 20s linear infinite;
+            box-shadow: 0 0 20px rgba(0, 117, 255, 0.5);
+        }
+        
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .planet-selector {
+            position: relative;
+        }
+        
+        .planet-selector select {
+            background-color: var(--space-blue);
+            color: var(--light-gray);
+            border: 1px solid var(--neon-blue);
+            padding: 0.6rem 1.2rem;
+            border-radius: 30px;
+            font-size: 1rem;
+            appearance: none;
+            cursor: pointer;
+            padding-right: 2.5rem;
+            transition: all 0.3s ease;
+        }
+        
+        .planet-selector select:hover {
+            box-shadow: 0 0 15px rgba(0, 117, 255, 0.5);
+            border-color: var(--neon-cyan);
+        }
+        
+        .planet-selector::after {
+            content: "\f078";
+            font-family: "Font Awesome 6 Free";
+            font-weight: 900;
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+            color: var(--neon-cyan);
+        }
+        
+        /* 主内容区样式 */
+        .main-content {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+        
+        .visualization-section {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+        
+        .spectrum-container {
+            flex: 1;
+            min-width: 500px;
+            background-color: var(--transparent-black);
+            border-radius: 15px;
+            padding: 1.5rem;
+            border: 1px solid rgba(0, 117, 255, 0.2);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .spectrum-container h2 {
+            margin-bottom: 1rem;
+            color: var(--neon-cyan);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .spectrum-container h2 i {
+            color: var(--neon-purple);
+        }
+        
+        #spectrum-chart {
+            width: 100%;
+            height: 400px;
+        }
+        
+        .planet-model-container {
+            flex: 1;
+            min-width: 500px;
+            background-color: var(--transparent-black);
+            border-radius: 15px;
+            padding: 1.5rem;
+            border: 1px solid rgba(0, 117, 255, 0.2);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .planet-model-container h2 {
+            margin-bottom: 2rem;
+            color: var(--neon-cyan);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .planet-model-container h2 i {
+            color: var(--neon-purple);
+        }
+        
+        .planet-model-wrapper {
+            position: relative;
+            width: 350px;
+            height: 350px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .planet-model {
+            width: 250px;
+            height: 250px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #4a6fa5, #1a3a69);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(0, 117, 255, 0.5),
+                        inset 0 0 50px rgba(0, 0, 0, 0.5);
+            animation: rotate-planet 30s linear infinite;
+        }
+        
+        @keyframes rotate-planet {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .planet-atmosphere {
+            position: absolute;
+            width: 270px;
+            height: 270px;
+            border-radius: 50%;
+            border: 2px solid rgba(0, 255, 255, 0.3);
+            box-shadow: 0 0 40px rgba(0, 255, 255, 0.2);
+            animation: pulse-atmosphere 8s infinite alternate;
+        }
+        
+        @keyframes pulse-atmosphere {
+            from { transform: scale(1); opacity: 0.6; }
+            to { transform: scale(1.05); opacity: 0.9; }
+        }
+        
+        .planet-clouds {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            /* 假设子文件夹名为 "assets"，则路径为 */
+            background: url('Kepler425.jpg') center/cover;
+            opacity: 0.2;
+            animation: move-clouds 40s linear infinite;
+        }
+        
+        @keyframes move-clouds {
+            from { background-position: 0 0; }
+            to { background-position: 500px 0; }
+        }
+        
+        /* 控制面板样式 */
+        .control-panel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+        
+        .audio-control {
+            flex: 1;
+            min-width: 500px;
+            background-color: var(--transparent-black);
+            border-radius: 15px;
+            padding: 1.5rem;
+            border: 1px solid rgba(0, 117, 255, 0.2);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .audio-control h2 {
+            margin-bottom: 1.5rem;
+            color: var(--neon-cyan);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .audio-control h2 i {
+            color: var(--neon-purple);
+        }
+        
+        .audio-controls {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .play-button {
+            background-color: var(--neon-blue);
+            color: white;
+            border: none;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(0, 117, 255, 0.5);
+        }
+        
+        .play-button:hover {
+            background-color: var(--neon-cyan);
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.6);
+        }
+        
+        .volume-control {
+            flex: 1;
+        }
+        
+        .volume-control label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--light-gray);
+        }
+        
+        .volume-control input {
+            width: 100%;
+            accent-color: var(--neon-purple);
+        }
+        
+        #waveform-chart {
+            width: 100%;
+            height: 120px;
+        }
+        
+        .data-panel {
+            flex: 1;
+            min-width: 500px;
+            background-color: var(--transparent-black);
+            border-radius: 15px;
+            padding: 1.5rem;
+            border: 1px solid rgba(0, 117, 255, 0.2);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .data-panel h2 {
+            margin-bottom: 1.5rem;
+            color: var(--neon-cyan);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .data-panel h2 i {
+            color: var(--neon-purple);
+        }
+        
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+        }
+        
+        .data-item {
+            background-color: rgba(26, 26, 64, 0.5);
+            border-radius: 10px;
+            padding: 1rem;
+            border: 1px solid rgba(0, 117, 255, 0.1);
+        }
+        
+        .data-item h3 {
+            margin-bottom: 0.8rem;
+            color: var(--light-gray);
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .data-item h3 i {
+            color: var(--neon-blue);
+        }
+        
+        .gauge-container {
+            width: 100%;
+            height: 150px;
+        }
+        
+        /* 科学解读区 */
+        .science-section {
+            background-color: var(--transparent-black);
+            border-radius: 15px;
+            padding: 2rem;
+            border: 1px solid rgba(0, 117, 255, 0.2);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            margin-bottom: 3rem;
+        }
+        
+        .science-section h2 {
+            margin-bottom: 1.5rem;
+            color: var(--neon-cyan);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .science-section h2 i {
+            color: var(--neon-purple);
+        }
+        
+        .science-content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+        }
+        
+        .planet-description {
+            flex: 2;
+            min-width: 300px;
+        }
+        
+        .planet-description p {
+            line-height: 1.8;
+            margin-bottom: 1rem;
+        }
+        
+        .data-source {
+            flex: 1;
+            min-width: 300px;
+            background-color: rgba(26, 26, 64, 0.3);
+            border-radius: 10px;
+            padding: 1.5rem;
+            border: 1px solid rgba(0, 117, 255, 0.1);
+        }
+        
+        .data-source h3 {
+            margin-bottom: 1rem;
+            color: var(--neon-blue);
+        }
+        
+        .data-source ul {
+            list-style-type: none;
+        }
+        
+        .data-source li {
+            margin-bottom: 0.8rem;
+            padding-left: 1.5rem;
+            position: relative;
+            line-height: 1.5;
+        }
+        
+        .data-source li::before {
+            content: "\f061";
+            font-family: "Font Awesome 6 Free";
+            font-weight: 900;
+            position: absolute;
+            left: 0;
+            color: var(--neon-purple);
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 1100px) {
+            .spectrum-container,
+            .planet-model-container,
+            .audio-control,
+            .data-panel {
+                min-width: 100%;
+            }
+            
+            .data-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .project-title h1 {
+                font-size: 1.4rem;
+            }
+            
+            .planet-model-wrapper {
+                width: 300px;
+                height: 300px;
+            }
+            
+            .planet-model {
+                width: 200px;
+                height: 200px;
+            }
+            
+            .planet-atmosphere {
+                width: 220px;
+                height: 220px;
+            }
+            
+            .main-content {
+                padding: 0 1rem;
+            }
+            
+            .audio-controls {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 星空背景 -->
+    <div class="stars"></div>
+    
+    <!-- 导航区 -->
+    <header>
+        <div class="nav-container">
+            <div class="project-title">
+                <div class="planet-icon"></div>
+                <h1>星球心跳 | Exoplanet Pulse</h1>
+            </div>
+            <div class="planet-selector">
+                <select id="planetSelect">
+                    <option value="Kepler-452b">Kepler-452b（地球大表哥）</option>
+                    <option value="WASP-39 b">WASP-39 b（富含水的行星）</option>
+                    <option value="HD 209458 b">HD 209458 b（首颗探测到大气的行星）</option>
+                    <option value="TRAPPIST-1e">TRAPPIST-1e（宜居带超级地球）</option>
+                </select>
+            </div>
+        </div>
+    </header>
+    
+    <!-- 主内容区 -->
+    <main class="main-content">
+        <!-- 可视化区域 -->
+        <section class="visualization-section">
+            <!-- 光谱图 -->
+            <div class="spectrum-container">
+                <h2><i class="fas fa-wave-square"></i> 大气光谱图</h2>
+                <div id="spectrum-chart"></div>
+            </div>
+            
+            <!-- 行星模型 -->
+            <div class="planet-model-container">
+                <h2><i class="fas fa-globe-americas"></i> 行星模型</h2>
+                <div class="planet-model-wrapper">
+                    <div class="planet-atmosphere"></div>
+                    <div class="planet-model">
+                        <div class="planet-clouds"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 控制面板 -->
+        <section class="control-panel">
+            <!-- 音频控制 -->
+            <div class="audio-control">
+                <h2><i class="fas fa-volume-up"></i> 星球心跳控制</h2>
+                <div class="audio-controls">
+                    <button class="play-button" id="playBtn">
+                        <i class="fas fa-play"></i>
+                    </button>
+                    <div class="volume-control">
+                        <label for="volumeSlider">音量</label>
+                        <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.7">
+                    </div>
+                </div>
+                <div id="waveform-chart"></div>
+                <audio id="planetAudio" preload="none"></audio>
+            </div>
+            
+            <!-- 数据面板 -->
+            <div class="data-panel">
+                <h2><i class="fas fa-chart-pie"></i> 行星参数</h2>
+                <div class="data-grid">
+                    <div class="data-item">
+                        <h3><i class="fas fa-thermometer-half"></i> 平衡温度 (°C)</h3>
+                        <div id="temperature-gauge" class="gauge-container"></div>
+                    </div>
+                    <div class="data-item">
+                        <h3><i class="fas fa-sync-alt"></i> 自转周期 (天)</h3>
+                        <div id="rotation-gauge" class="gauge-container"></div>
+                    </div>
+                    <div class="data-item">
+                        <h3><i class="fas fa-vial"></i> 大气成分</h3>
+                        <div id="atmosphere-chart" class="gauge-container"></div>
+                    </div>
+                    <div class="data-item">
+                        <h3><i class="fas fa-star"></i> 恒星距离 (光年)</h3>
+                        <div id="distance-gauge" class="gauge-container"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 科学解读区 -->
+        <section class="science-section">
+            <h2><i class="fas fa-book-open"></i> 科学解读</h2>
+            <div class="science-content">
+                <div class="planet-description">
+                    <p id="planetDescription">Kepler-452b 被称为"地球的大表哥"，是一颗位于天鹅座的系外行星，距离地球约1400光年。它围绕着一颗与太阳相似的G型主序星运行，位于其恒星的宜居带内，这意味着它可能拥有液态水存在的条件。</p>
+                    <p>这颗行星的半径约为地球的1.6倍，质量估计是地球的5倍左右，可能是一颗岩石行星。它的公转周期约为385天，略长于地球的公转周期。</p>
+                    <p>通过分析其大气光谱数据，科学家们正在寻找生命存在的迹象，如氧气、甲烷等气体的存在。这些气体的特定光谱特征可以通过精密的望远镜观测到。</p>
+                </div>
+                <div class="data-source">
+                    <h3>数据来源</h3>
+                    <ul>
+                        <li>NASA开普勒太空望远镜观测数据</li>
+                        <li>欧洲航天局盖亚卫星数据</li>
+                        <li>哈勃太空望远镜大气光谱分析</li>
+                        <li>詹姆斯·韦伯太空望远镜最新观测结果</li>
+                        <li>NASA系外行星档案库公开数据</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // 创建随机星空背景
+        function createStars() {
+            const starsContainer = document.querySelector('.stars');
+            const starCount = 200;
+            
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.classList.add('star');
+                
+                // 随机位置
+                const x = Math.random() * 100;
+                const y = Math.random() * 100;
+                
+                // 随机大小
+                const size = Math.random() * 2;
+                
+                // 随机闪烁延迟
+                const delay = Math.random() * 2;
+                
+                star.style.left = `${x}%`;
+                star.style.top = `${y}%`;
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.animationDelay = `${delay}s`;
+                
+                starsContainer.appendChild(star);
+            }
+        }
+        
+        // 初始化图表
+        function initCharts() {
+            // 光谱图
+            const spectrumChart = echarts.init(document.getElementById('spectrum-chart'));
+            
+            // 波形图
+            const waveformChart = echarts.init(document.getElementById('waveform-chart'));
+            
+            // 温度仪表盘
+            const temperatureGauge = echarts.init(document.getElementById('temperature-gauge'));
+            
+            // 自转周期仪表盘
+            const rotationGauge = echarts.init(document.getElementById('rotation-gauge'));
+            
+            // 大气成分图表
+            const atmosphereChart = echarts.init(document.getElementById('atmosphere-chart'));
+            
+            // 距离仪表盘
+            const distanceGauge = echarts.init(document.getElementById('distance-gauge'));
+            
+            // 存储所有图表引用
+            const charts = {
+                spectrum: spectrumChart,
+                waveform: waveformChart,
+                temperature: temperatureGauge,
+                rotation: rotationGauge,
+                atmosphere: atmosphereChart,
+                distance: distanceGauge
+            };
+            
+            // 设置主题色
+            const theme = {
+                primary: '#0075FF',
+                secondary: '#9D4EDD',
+                accent: '#00FFFF',
+                background: 'transparent',
+                text: '#E6E6FA'
+            };
+            
+            // 初始化光谱图
+            spectrumChart.setOption({
+                backgroundColor: theme.background,
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: 'rgba(26, 26, 64, 0.8)',
+                    borderColor: theme.primary,
+                    borderWidth: 1,
+                    textStyle: { color: theme.text }
+                },
+                grid: {
+                    left: '5%',
+                    right: '5%',
+                    bottom: '10%',
+                    top: '10%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'value',
+                    name: '波长 (nm)',
+                    nameTextStyle: { color: theme.text },
+                    axisLine: { lineStyle: { color: 'rgba(255, 255, 255, 0.3)' } },
+                    axisLabel: { color: theme.text },
+                    splitLine: { lineStyle: { color: 'rgba(255, 255, 255, 0.1)' } }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '信号强度',
+                    nameTextStyle: { color: theme.text },
+                    axisLine: { lineStyle: { color: 'rgba(255, 255, 255, 0.3)' } },
+                    axisLabel: { color: theme.text },
+                    splitLine: { lineStyle: { color: 'rgba(255, 255, 255, 0.1)' } },
+                    min: 0,
+                    max: 1
+                },
+                series: [
+                    {
+                        name: '氧气',
+                        type: 'line',
+                        data: [[400, 0.3], [450, 0.5], [500, 0.7], [550, 0.6], [600, 0.4], [650, 0.3], [700, 0.2]],
+                        lineStyle: { width: 3, color: theme.accent },
+                        symbol: 'circle',
+                        symbolSize: 6,
+                        itemStyle: { color: theme.accent },
+                        areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(0, 255, 255, 0.3)' }, { offset: 1, color: 'rgba(0, 255, 255, 0)' }] } },
+                        animation: true,
+                        animationDuration: 1500
+                    },
+                    {
+                        name: '甲烷',
+                        type: 'line',
+                        data: [[400, 0.2], [450, 0.3], [500, 0.4], [550, 0.6], [600, 0.7], [650, 0.5], [700, 0.3]],
+                        lineStyle: { width: 3, color: theme.secondary },
+                        symbol: 'circle',
+                        symbolSize: 6,
+                        itemStyle: { color: theme.secondary },
+                        areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(157, 78, 221, 0.3)' }, { offset: 1, color: 'rgba(157, 78, 221, 0)' }] } },
+                        animation: true,
+                        animationDuration: 1500,
+                        animationDelay: 300
+                    }
+                ]
+            });
+            
+            // 初始化波形图
+            waveformChart.setOption({
+                backgroundColor: theme.background,
+                grid: {
+                    left: '1%',
+                    right: '1%',
+                    bottom: '1%',
+                    top: '1%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    show: false,
+                    data: Array.from({length: 50}, (_, i) => i)
+                },
+                yAxis: {
+                    type: 'value',
+                    show: false,
+                    min: -0.5,
+                    max: 0.5
+                },
+                series: [{
+                    type: 'line',
+                    data: Array.from({length: 50}, () => 0),
+                    lineStyle: { width: 2, color: theme.primary },
+                    symbol: 'none',
+                    smooth: true
+                }]
+            });
+            
+            // 初始化温度仪表盘
+            temperatureGauge.setOption({
+                backgroundColor: theme.background,
+                series: [{
+                    type: 'gauge',
+                    startAngle: 90,
+                    endAngle: -270,
+                    pointer: {
+                        show: true,
+                        width: 3
+                    },
+                    progress: {
+                        show: true,
+                        overlap: false,
+                        roundCap: true,
+                        clip: false,
+                        itemStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                                { offset: 0, color: '#00FFFF' },
+                                { offset: 1, color: '#FF0000' }
+                            ])
+                        }
+                    },
+                    axisLine: {
+                        lineStyle: {
+                            width: 15
+                        }
+                    },
+                    splitLine: {
+                        show: false
+                    },
+                    axisTick: {
+                        show: false
+                    },
+                    axisLabel: {
+                        show: false
+                    },
+                    title: {
+                        show: false
+                    },
+                    detail: {
+                        valueAnimation: true,
+                        fontSize: 18,
+                        offsetCenter: [0, 0],
+                        formatter: '{value} °C',
+                        color: theme.text
+                    },
+                    data: [{
+                        value: 10,
+                        name: '温度'
+                    }]
+                }]
+            });
+            
+            // 初始化自转周期仪表盘
+            rotationGauge.setOption({
+                backgroundColor: theme.background,
+                series: [{
+                    type: 'gauge',
+                    startAngle: 90,
+                    endAngle: -270,
+                    pointer: {
+                        show: true,
+                        width: 3
+                    },
+                    progress: {
+                        show: true,
+                        overlap: false,
+                        roundCap: true,
+                        clip: false,
+                        itemStyle: {
+                            color: theme.secondary
+                        }
+                    },
+                    axisLine: {
+                        lineStyle: {
+                            width: 15
+                        }
+                    },
+                    splitLine: {
+                        show: false
+                    },
+                    axisTick: {
+                        show: false
+                    },
+                    axisLabel: {
+                        show: false
+                    },
+                    title: {
+                        show: false
+                    },
+                    detail: {
+                        valueAnimation: true,
+                        fontSize: 18,
+                        offsetCenter: [0, 0],
+                        formatter: '{value} 天',
+                        color: theme.text
+                    },
+                    data: [{
+                        value: 26,
+                        name: '自转周期'
+                    }]
+                }]
+            });
+            
+            // 初始化大气成分图表
+            atmosphereChart.setOption({
+                backgroundColor: theme.background,
+                tooltip: {
+                    trigger: 'item',
+                    backgroundColor: 'rgba(26, 26, 64, 0.8)',
+                    borderColor: theme.primary,
+                    borderWidth: 1,
+                    textStyle: { color: theme.text }
+                },
+                legend: {
+                    top: 'bottom',
+                    textStyle: { color: theme.text }
+                },
+                series: [{
+                    name: '大气成分',
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    avoidLabelOverlap: false,
+                    itemStyle: {
+                        borderRadius: 10,
+                        borderColor: '#050A30',
+                        borderWidth: 2
+                    },
+                    label: {
+                        show: false,
+                        position: 'center'
+                    },
+                    emphasis: {
+                        label: {
+                            show: true,
+                            fontSize: 16,
+                            fontWeight: 'bold',
+                            color: theme.text
+                        }
+                    },
+                    labelLine: {
+                        show: false
+                    },
+                    data: [
+                        { value: 30, name: '氧气', itemStyle: { color: theme.accent } },
+                        { value: 20, name: '甲烷', itemStyle: { color: theme.secondary } },
+                        { value: 40, name: '二氧化碳', itemStyle: { color: '#FF6B6B' } },
+                        { value: 10, name: '其他气体', itemStyle: { color: '#4ECDC4' } }
+                    ]
+                }]
+            });
+            
+            // 初始化距离仪表盘
+            distanceGauge.setOption({
+                backgroundColor: theme.background,
+                series: [{
+                    type: 'gauge',
+                    startAngle: 90,
+                    endAngle: -270,
+                    pointer: {
+                        show: true,
+                        width: 3
+                    },
+                    progress: {
+                        show: true,
+                        overlap: false,
+                        roundCap: true,
+                        clip: false,
+                        itemStyle: {
+                            color: theme.primary
+                        }
+                    },
+                    axisLine: {
+                        lineStyle: {
+                            width: 15
+                        }
+                    },
+                    splitLine: {
+                        show: false
+                    },
+                    axisTick: {
+                        show: false
+                    },
+                    axisLabel: {
+                        show: false
+                    },
+                    title: {
+                        show: false
+                    },
+                    detail: {
+                        valueAnimation: true,
+                        fontSize: 16,
+                        offsetCenter: [0, 0],
+                        formatter: '{value} 光年',
+                        color: theme.text
+                    },
+                    data: [{
+                        value: 1400,
+                        name: '距离'
+                    }]
+                }]
+            });
+            
+            // 窗口大小变化时重绘图表
+            window.addEventListener('resize', () => {
+                Object.values(charts).forEach(chart => chart.resize());
+            });
+            
+            return charts;
+        }
+        
+        // 模拟音频波形
+        function simulateAudioWaveform(waveformChart, isPlaying) {
+            if (isPlaying) {
+                const data = Array.from({length: 50}, () => (Math.random() - 0.5) * 0.4);
+                waveformChart.setOption({
+                    series: [{
+                        data: data
+                    }]
+                });
+                
+                // 继续模拟
+                requestAnimationFrame(() => simulateAudioWaveform(waveformChart, isPlaying));
+            } else {
+                // 重置为平线
+                waveformChart.setOption({
+                    series: [{
+                        data: Array.from({length: 50}, () => 0)
+                    }]
+                });
+            }
+        }
+        
+        // 模拟光谱波动
+        function animateSpectrum(spectrumChart, isPlaying) {
+            if (isPlaying) {
+                // 获取当前数据
+                const option = spectrumChart.getOption();
+                
+                // 为每条线添加随机波动
+                const newSeries = option.series.map(series => {
+                    const newData = series.data.map(([x, y]) => {
+                        // 添加小幅度随机波动
+                        const fluctuation = (Math.random() - 0.5) * 0.1;
+                        return [x, Math.max(0, Math.min(1, y + fluctuation))];
+                    });
+                    return { ...series, data: newData };
+                });
+                
+                spectrumChart.setOption({ series: newSeries });
+                
+                // 继续动画
+                requestAnimationFrame(() => animateSpectrum(spectrumChart, isPlaying));
+            }
+        }
+        
+        // 行星数据
+        const planetData = {
+            "Kepler-452b": {
+                name: "Kepler-452b",
+                temperature: 10,
+                rotationPeriod: 26,
+                distance: 1400,
+                atmosphere: [
+                    { value: 30, name: '氧气', itemStyle: { color: '#00FFFF' } },
+                    { value: 20, name: '甲烷', itemStyle: { color: '#9D4EDD' } },
+                    { value: 40, name: '二氧化碳', itemStyle: { color: '#FF6B6B' } },
+                    { value: 10, name: '其他气体', itemStyle: { color: '#4ECDC4' } }
+                ],
+                spectrum: {
+                    oxygen: [[400, 0.3], [450, 0.5], [500, 0.7], [550, 0.6], [600, 0.4], [650, 0.3], [700, 0.2]],
+                    methane: [[400, 0.2], [450, 0.3], [500, 0.4], [550, 0.6], [600, 0.7], [650, 0.5], [700, 0.3]]
+                },
+                description: "Kepler-452b 被称为'地球的大表哥'，是一颗位于天鹅座的系外行星，距离地球约1400光年。它围绕着一颗与太阳相似的G型主序星运行，位于其恒星的宜居带内，这意味着它可能拥有液态水存在的条件。<br><br>这颗行星的半径约为地球的1.6倍，质量估计是地球的5倍左右，可能是一颗岩石行星。它的公转周期约为385天，略长于地球的公转周期。<br><br>通过分析其大气光谱数据，科学家们正在寻找生命存在的迹象，如氧气、甲烷等气体的存在。这些气体的特定光谱特征可以通过精密的望远镜观测到。"
+            },
+            "WASP-39 b": {
+                name: "WASP-39 b",
+                temperature: 180,
+                rotationPeriod: 4.1,
+                distance: 700,
+                atmosphere: [
+                    { value: 5, name: '氧气', itemStyle: { color: '#00FFFF' } },
+                    { value: 15, name: '甲烷', itemStyle: { color: '#9D4EDD' } },
+                    { value: 20, name: '二氧化碳', itemStyle: { color: '#FF6B6B' } },
+                    { value: 60, name: '水蒸气', itemStyle: { color: '#4ECDC4' } }
+                ],
+                spectrum: {
+                    oxygen: [[400, 0.1], [450, 0.2], [500, 0.1], [550, 0.2], [600, 0.1], [650, 0.1], [700, 0.05]],
+                    methane: [[400, 0.2], [450, 0.3], [500, 0.4], [550, 0.3], [600, 0.2], [650, 0.1], [700, 0.1]]
+                },
+                description: "WASP-39 b是一颗位于室女座的系外行星，距离地球约700光年。这是一颗热木星，其质量约为木星的0.28倍，半径约为木星的1.3倍。<br><br>WASP-39 b最引人注目的特征是其大气中富含水蒸气，这是詹姆斯·韦伯太空望远镜的重要发现之一。它的公转周期非常短，仅为4.1天，这意味着它非常接近其宿主恒星。<br><br>尽管WASP-39 b是一颗气态巨行星，不适合生命居住，但其详细的大气研究为我们理解系外行星的形成和演化提供了宝贵的数据。"
+            },
+            "HD 209458 b": {
+                name: "HD 209458 b",
+                temperature: 1000,
+                rotationPeriod: 3.5,
+                distance: 150,
+                atmosphere: [
+                    { value: 2, name: '氧气', itemStyle: { color: '#00FFFF' } },
+                    { value: 8, name: '甲烷', itemStyle: { color: '#9D4EDD' } },
+                    { value: 30, name: '二氧化碳', itemStyle: { color: '#FF6B6B' } },
+                    { value: 60, name: '氢和氦', itemStyle: { color: '#4ECDC4' } }
+                ],
+                spectrum: {
+                    oxygen: [[400, 0.05], [450, 0.1], [500, 0.05], [550, 0.1], [600, 0.05], [650, 0.05], [700, 0.03]],
+                    methane: [[400, 0.1], [450, 0.15], [500, 0.2], [550, 0.15], [600, 0.1], [650, 0.05], [700, 0.05]]
+                },
+                description: "HD 209458 b是第一颗被探测到大气的系外行星，也是第一颗被发现有蒸发物质从其大气层逃逸的行星。它位于飞马座，距离地球约150光年。<br><br>这颗行星是一颗热木星，其质量约为木星的0.69倍，半径约为木星的1.35倍。它的公转周期仅为3.5天，距离宿主恒星非常近，因此表面温度极高。<br><br>HD 209458 b的研究为我们提供了系外行星大气结构的重要见解，包括金属丰度、云层形成和大气逃逸过程。"
+            },
+            "TRAPPIST-1e": {
+                name: "TRAPPIST-1e",
+                temperature: -40,
+                rotationPeriod: 6.1,
+                distance: 40,
+                atmosphere: [
+                    { value: 40, name: '氧气', itemStyle: { color: '#00FFFF' } },
+                    { value: 10, name: '甲烷', itemStyle: { color: '#9D4EDD' } },
+                    { value: 25, name: '二氧化碳', itemStyle: { color: '#FF6B6B' } },
+                    { value: 25, name: '氮气', itemStyle: { color: '#4ECDC4' } }
+                ],
+                spectrum: {
+                    oxygen: [[400, 0.4], [450, 0.6], [500, 0.8], [550, 0.7], [600, 0.5], [650, 0.4], [700, 0.3]],
+                    methane: [[400, 0.1], [450, 0.2], [500, 0.3], [550, 0.2], [600, 0.1], [650, 0.05], [700, 0.05]]
+                },
+                description: "TRAPPIST-1e是一颗位于水瓶座的系外行星，是TRAPPIST-1行星系统中最有希望存在生命的行星之一。它距离地球仅约40光年，是距离我们最近的潜在宜居行星之一。<br><br>这颗行星是一颗超级地球，质量约为地球的0.77倍，半径约为地球的0.92倍，很可能是一颗岩石行星。它位于宿主恒星的宜居带内，可能存在液态水。<br><br>TRAPPIST-1e的研究是当前系外行星研究的热点，科学家们正在努力确定其是否拥有大气层以及大气层的成分，这将为判断其宜居性提供关键线索。"
+            }
+        };
+        
+        // 切换行星数据
+        function switchPlanet(planetName, charts) {
+            const data = planetData[planetName];
+            
+            // 更新温度
+            charts.temperature.setOption({
+                series: [{
+                    data: [{ value: data.temperature }]
+                }]
+            });
+            
+            // 更新自转周期
+            charts.rotation.setOption({
+                series: [{
+                    data: [{ value: data.rotationPeriod }]
+                }]
+            });
+            
+            // 更新距离
+            charts.distance.setOption({
+                series: [{
+                    data: [{ value: data.distance }]
+                }]
+            });
+            
+            // 更新大气成分
+            charts.atmosphere.setOption({
+                series: [{
+                    data: data.atmosphere
+                }]
+            });
+            
+            // 更新光谱图
+            charts.spectrum.setOption({
+                series: [
+                    {
+                        name: '氧气',
+                        data: data.spectrum.oxygen
+                    },
+                    {
+                        name: '甲烷',
+                        data: data.spectrum.methane
+                    }
+                ]
+            });
+            
+            // 更新描述
+            document.getElementById('planetDescription').innerHTML = data.description;
+            
+            // 更改行星颜色
+            const planetModel = document.querySelector('.planet-model');
+            if (planetName === "Kepler-452b") {
+                planetModel.style.background = "radial-gradient(circle at 30% 30%, #4a6fa5, #1a3a69)";
+            } else if (planetName === "WASP-39 b") {
+                planetModel.style.background = "radial-gradient(circle at 30% 30%, #ff9966, #ff5e62)";
+            } else if (planetName === "HD 209458 b") {
+                planetModel.style.background = "radial-gradient(circle at 30% 30%, #ffcc00, #ff6600)";
+            } else if (planetName === "TRAPPIST-1e") {
+                planetModel.style.background = "radial-gradient(circle at 30% 30%, #66ccff, #3366ff)";
+            }
+        }
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            // 创建星空背景
+            createStars();
+            
+            // 初始化图表
+            const charts = initCharts();
+            
+            // 音频元素
+            const audioElement = document.getElementById('planetAudio');
+            // 这里使用模拟音频，实际项目中替换为真实音频URL
+            audioElement.src = 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3';
+            
+            // 播放状态
+            let isPlaying = false;
+            
+            // 播放按钮事件
+            const playButton = document.getElementById('playBtn');
+            playButton.addEventListener('click', () => {
+                if (isPlaying) {
+                    // 暂停
+                    audioElement.pause();
+                    playButton.innerHTML = '<i class="fas fa-play"></i>';
+                    isPlaying = false;
+                    simulateAudioWaveform(charts.waveform, false);
+                } else {
+                    // 播放
+                    audioElement.play();
+                    playButton.innerHTML = '<i class="fas fa-pause"></i>';
+                    isPlaying = true;
+                    simulateAudioWaveform(charts.waveform, true);
+                    animateSpectrum(charts.spectrum, true);
+                }
+            });
+            
+            // 音量控制
+            const volumeSlider = document.getElementById('volumeSlider');
+            volumeSlider.addEventListener('input', () => {
+                audioElement.volume = volumeSlider.value;
+            });
+            
+            // 行星选择事件
+            const planetSelect = document.getElementById('planetSelect');
+            planetSelect.addEventListener('change', () => {
+                // 暂停当前播放
+                if (isPlaying) {
+                    audioElement.pause();
+                    playButton.innerHTML = '<i class="fas fa-play"></i>';
+                    isPlaying = false;
+                    simulateAudioWaveform(charts.waveform, false);
+                }
+                
+                // 切换行星数据
+                switchPlanet(planetSelect.value, charts);
+                
+                // 更新音频源（实际项目中根据行星切换）
+                audioElement.src = 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3';
+            });
+        });
+    </script>
+</body>
+</html>
