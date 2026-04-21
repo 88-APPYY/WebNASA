@@ -991,48 +991,40 @@
         }
         
         // 模拟音频波形
-        function simulateAudioWaveform(waveformChart, isPlaying) {
-            if (isPlaying) {
-                const data = Array.from({length: 50}, () => (Math.random() - 0.5) * 0.4);
-                waveformChart.setOption({
-                    series: [{
-                        data: data
-                    }]
-                });
-                
-                // 继续模拟
-                requestAnimationFrame(() => simulateAudioWaveform(waveformChart, isPlaying));
-            } else {
-                // 重置为平线
-                waveformChart.setOption({
-                    series: [{
-                        data: Array.from({length: 50}, () => 0)
-                    }]
-                });
-            }
+        function simulateAudioWaveform(waveformChart) {
+            const data = Array.from({length: 50}, () => (Math.random() - 0.5) * 0.4);
+            waveformChart.setOption({
+                series: [{
+                    data: data
+                }]
+            });
         }
         
         // 模拟光谱波动
-        function animateSpectrum(spectrumChart, isPlaying) {
-            if (isPlaying) {
-                // 获取当前数据
-                const option = spectrumChart.getOption();
-                
-                // 为每条线添加随机波动
-                const newSeries = option.series.map(series => {
-                    const newData = series.data.map(([x, y]) => {
-                        // 添加小幅度随机波动
-                        const fluctuation = (Math.random() - 0.5) * 0.1;
-                        return [x, Math.max(0, Math.min(1, y + fluctuation))];
-                    });
-                    return { ...series, data: newData };
+        function animateSpectrum(spectrumChart) {
+            // 获取当前数据
+            const option = spectrumChart.getOption();
+            
+            // 为每条线添加随机波动
+            const newSeries = option.series.map(series => {
+                const newData = series.data.map(([x, y]) => {
+                    // 添加小幅度随机波动
+                    const fluctuation = (Math.random() - 0.5) * 0.1;
+                    return [x, Math.max(0, Math.min(1, y + fluctuation))];
                 });
-                
-                spectrumChart.setOption({ series: newSeries });
-                
-                // 继续动画
-                requestAnimationFrame(() => animateSpectrum(spectrumChart, isPlaying));
-            }
+                return { ...series, data: newData };
+            });
+            
+            spectrumChart.setOption({ series: newSeries });
+        }
+        
+        // 重置波形图为平线
+        function resetWaveform(waveformChart) {
+            waveformChart.setOption({
+                series: [{
+                    data: Array.from({length: 50}, () => 0)
+                }]
+            });
         }
         
         // API配置
@@ -1161,6 +1153,38 @@
             
             // 播放状态
             let isPlaying = false;
+            let waveformInterval = null;
+            let spectrumInterval = null;
+            
+            // 开始动画
+            function startAnimations() {
+                // 停止之前的动画（如果有）
+                stopAnimations();
+                
+                // 启动波形动画
+                waveformInterval = setInterval(() => {
+                    simulateAudioWaveform(charts.waveform);
+                }, 100);
+                
+                // 启动光谱动画
+                spectrumInterval = setInterval(() => {
+                    animateSpectrum(charts.spectrum);
+                }, 200);
+            }
+            
+            // 停止动画
+            function stopAnimations() {
+                if (waveformInterval) {
+                    clearInterval(waveformInterval);
+                    waveformInterval = null;
+                }
+                if (spectrumInterval) {
+                    clearInterval(spectrumInterval);
+                    spectrumInterval = null;
+                }
+                // 重置波形图为平线
+                resetWaveform(charts.waveform);
+            }
             
             // 播放按钮事件
             const playButton = document.getElementById('playBtn');
@@ -1170,14 +1194,13 @@
                     audioElement.pause();
                     playButton.innerHTML = '<i class="fas fa-play"></i>';
                     isPlaying = false;
-                    simulateAudioWaveform(charts.waveform, false);
+                    stopAnimations();
                 } else {
                     // 播放
                     audioElement.play().catch(e => console.error('播放失败:', e));
                     playButton.innerHTML = '<i class="fas fa-pause"></i>';
                     isPlaying = true;
-                    simulateAudioWaveform(charts.waveform, true);
-                    animateSpectrum(charts.spectrum, true);
+                    startAnimations();
                 }
             });
             
@@ -1185,7 +1208,7 @@
             audioElement.addEventListener('ended', () => {
                 playButton.innerHTML = '<i class="fas fa-play"></i>';
                 isPlaying = false;
-                simulateAudioWaveform(charts.waveform, false);
+                stopAnimations();
             });
             
             // 音量控制
@@ -1202,7 +1225,7 @@
                     audioElement.pause();
                     playButton.innerHTML = '<i class="fas fa-play"></i>';
                     isPlaying = false;
-                    simulateAudioWaveform(charts.waveform, false);
+                    stopAnimations();
                 }
                 
                 // 切换行星数据（包含音频源更新）

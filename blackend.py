@@ -283,6 +283,16 @@ def refresh_data():
     df = fetch_nasa_data(force_refresh=True)
     return jsonify({"message": "数据已刷新"})
 
+@app.route('/')
+def index():
+    """提供前端页面"""
+    return send_from_directory('.', 'frohand.html')
+
+@app.route('/<path:filename>')
+def static_files(filename):
+    """提供静态文件（如图片）"""
+    return send_from_directory('.', filename)
+
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
     
