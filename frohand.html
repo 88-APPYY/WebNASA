@@ -224,12 +224,6 @@
             overflow: hidden;
             box-shadow: 0 0 30px rgba(0, 117, 255, 0.5),
                         inset 0 0 50px rgba(0, 0, 0, 0.5);
-            animation: rotate-planet 30s linear infinite;
-        }
-        
-        @keyframes rotate-planet {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
         }
         
         .planet-atmosphere {
@@ -254,12 +248,13 @@
             /* 假设子文件夹名为 "assets"，则路径为 */
             background: url('Kepler425.jpg') center/cover;
             opacity: 0.2;
-            animation: move-clouds 40s linear infinite;
+            animation: rotate-clouds 60s linear infinite;
+            transform-origin: center center;
         }
         
-        @keyframes move-clouds {
-            from { background-position: 0 0; }
-            to { background-position: 500px 0; }
+        @keyframes rotate-clouds {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
         }
         
         /* 控制面板样式 */
@@ -524,10 +519,10 @@
             </div>
             <div class="planet-selector">
                 <select id="planetSelect">
-                    <option value="Kepler-452b">Kepler-452b（地球大表哥）</option>
+                    <option value="Kepler-452 b">Kepler-452 b（地球大表哥）</option>
                     <option value="WASP-39 b">WASP-39 b（富含水的行星）</option>
                     <option value="HD 209458 b">HD 209458 b（首颗探测到大气的行星）</option>
-                    <option value="TRAPPIST-1e">TRAPPIST-1e（宜居带超级地球）</option>
+                    <option value="TRAPPIST-1 e">TRAPPIST-1 e（宜居带超级地球）</option>
                 </select>
             </div>
         </div>
@@ -1040,81 +1035,63 @@
             }
         }
         
-        // 行星数据
-        const planetData = {
-            "Kepler-452b": {
-                name: "Kepler-452b",
-                temperature: 10,
-                rotationPeriod: 26,
-                distance: 1400,
-                atmosphere: [
-                    { value: 30, name: '氧气', itemStyle: { color: '#00FFFF' } },
-                    { value: 20, name: '甲烷', itemStyle: { color: '#9D4EDD' } },
-                    { value: 40, name: '二氧化碳', itemStyle: { color: '#FF6B6B' } },
-                    { value: 10, name: '其他气体', itemStyle: { color: '#4ECDC4' } }
-                ],
-                spectrum: {
-                    oxygen: [[400, 0.3], [450, 0.5], [500, 0.7], [550, 0.6], [600, 0.4], [650, 0.3], [700, 0.2]],
-                    methane: [[400, 0.2], [450, 0.3], [500, 0.4], [550, 0.6], [600, 0.7], [650, 0.5], [700, 0.3]]
-                },
-                description: "Kepler-452b 被称为'地球的大表哥'，是一颗位于天鹅座的系外行星，距离地球约1400光年。它围绕着一颗与太阳相似的G型主序星运行，位于其恒星的宜居带内，这意味着它可能拥有液态水存在的条件。<br><br>这颗行星的半径约为地球的1.6倍，质量估计是地球的5倍左右，可能是一颗岩石行星。它的公转周期约为385天，略长于地球的公转周期。<br><br>通过分析其大气光谱数据，科学家们正在寻找生命存在的迹象，如氧气、甲烷等气体的存在。这些气体的特定光谱特征可以通过精密的望远镜观测到。"
-            },
-            "WASP-39 b": {
-                name: "WASP-39 b",
-                temperature: 180,
-                rotationPeriod: 4.1,
-                distance: 700,
-                atmosphere: [
-                    { value: 5, name: '氧气', itemStyle: { color: '#00FFFF' } },
-                    { value: 15, name: '甲烷', itemStyle: { color: '#9D4EDD' } },
-                    { value: 20, name: '二氧化碳', itemStyle: { color: '#FF6B6B' } },
-                    { value: 60, name: '水蒸气', itemStyle: { color: '#4ECDC4' } }
-                ],
-                spectrum: {
-                    oxygen: [[400, 0.1], [450, 0.2], [500, 0.1], [550, 0.2], [600, 0.1], [650, 0.1], [700, 0.05]],
-                    methane: [[400, 0.2], [450, 0.3], [500, 0.4], [550, 0.3], [600, 0.2], [650, 0.1], [700, 0.1]]
-                },
-                description: "WASP-39 b是一颗位于室女座的系外行星，距离地球约700光年。这是一颗热木星，其质量约为木星的0.28倍，半径约为木星的1.3倍。<br><br>WASP-39 b最引人注目的特征是其大气中富含水蒸气，这是詹姆斯·韦伯太空望远镜的重要发现之一。它的公转周期非常短，仅为4.1天，这意味着它非常接近其宿主恒星。<br><br>尽管WASP-39 b是一颗气态巨行星，不适合生命居住，但其详细的大气研究为我们理解系外行星的形成和演化提供了宝贵的数据。"
-            },
-            "HD 209458 b": {
-                name: "HD 209458 b",
-                temperature: 1000,
-                rotationPeriod: 3.5,
-                distance: 150,
-                atmosphere: [
-                    { value: 2, name: '氧气', itemStyle: { color: '#00FFFF' } },
-                    { value: 8, name: '甲烷', itemStyle: { color: '#9D4EDD' } },
-                    { value: 30, name: '二氧化碳', itemStyle: { color: '#FF6B6B' } },
-                    { value: 60, name: '氢和氦', itemStyle: { color: '#4ECDC4' } }
-                ],
-                spectrum: {
-                    oxygen: [[400, 0.05], [450, 0.1], [500, 0.05], [550, 0.1], [600, 0.05], [650, 0.05], [700, 0.03]],
-                    methane: [[400, 0.1], [450, 0.15], [500, 0.2], [550, 0.15], [600, 0.1], [650, 0.05], [700, 0.05]]
-                },
-                description: "HD 209458 b是第一颗被探测到大气的系外行星，也是第一颗被发现有蒸发物质从其大气层逃逸的行星。它位于飞马座，距离地球约150光年。<br><br>这颗行星是一颗热木星，其质量约为木星的0.69倍，半径约为木星的1.35倍。它的公转周期仅为3.5天，距离宿主恒星非常近，因此表面温度极高。<br><br>HD 209458 b的研究为我们提供了系外行星大气结构的重要见解，包括金属丰度、云层形成和大气逃逸过程。"
-            },
-            "TRAPPIST-1e": {
-                name: "TRAPPIST-1e",
-                temperature: -40,
-                rotationPeriod: 6.1,
-                distance: 40,
-                atmosphere: [
-                    { value: 40, name: '氧气', itemStyle: { color: '#00FFFF' } },
-                    { value: 10, name: '甲烷', itemStyle: { color: '#9D4EDD' } },
-                    { value: 25, name: '二氧化碳', itemStyle: { color: '#FF6B6B' } },
-                    { value: 25, name: '氮气', itemStyle: { color: '#4ECDC4' } }
-                ],
-                spectrum: {
-                    oxygen: [[400, 0.4], [450, 0.6], [500, 0.8], [550, 0.7], [600, 0.5], [650, 0.4], [700, 0.3]],
-                    methane: [[400, 0.1], [450, 0.2], [500, 0.3], [550, 0.2], [600, 0.1], [650, 0.05], [700, 0.05]]
-                },
-                description: "TRAPPIST-1e是一颗位于水瓶座的系外行星，是TRAPPIST-1行星系统中最有希望存在生命的行星之一。它距离地球仅约40光年，是距离我们最近的潜在宜居行星之一。<br><br>这颗行星是一颗超级地球，质量约为地球的0.77倍，半径约为地球的0.92倍，很可能是一颗岩石行星。它位于宿主恒星的宜居带内，可能存在液态水。<br><br>TRAPPIST-1e的研究是当前系外行星研究的热点，科学家们正在努力确定其是否拥有大气层以及大气层的成分，这将为判断其宜居性提供关键线索。"
-            }
+        // API配置
+        const API_BASE_URL = 'http://localhost:5000';
+        
+        // 行星颜色映射
+        const planetColors = {
+            "Kepler-452 b": "radial-gradient(circle at 30% 30%, #4a6fa5, #1a3a69)",
+            "WASP-39 b": "radial-gradient(circle at 30% 30%, #ff9966, #ff5e62)",
+            "HD 209458 b": "radial-gradient(circle at 30% 30%, #ffcc00, #ff6600)",
+            "TRAPPIST-1 e": "radial-gradient(circle at 30% 30%, #66ccff, #3366ff)"
         };
         
+        // 从后端获取行星数据
+        async function fetchPlanetData(planetName) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/planet?name=${encodeURIComponent(planetName)}`);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return await response.json();
+            } catch (error) {
+                console.error('获取行星数据失败:', error);
+                return null;
+            }
+        }
+        
+        // 转换大气数据为图表格式
+        function convertAtmosphereData(atmosphere) {
+            const colorMap = {
+                'oxygen': { name: '氧气', color: '#00FFFF' },
+                'methane': { name: '甲烷', color: '#9D4EDD' },
+                'carbon_dioxide': { name: '二氧化碳', color: '#FF6B6B' },
+                'water_vapor': { name: '水蒸气', color: '#4ECDC4' },
+                'hydrogen_helium': { name: '氢和氦', color: '#4ECDC4' },
+                'nitrogen': { name: '氮气', color: '#4ECDC4' },
+                'other': { name: '其他气体', color: '#4ECDC4' }
+            };
+            
+            const result = [];
+            for (const [key, value] of Object.entries(atmosphere)) {
+                const info = colorMap[key] || { name: key, color: '#4ECDC4' };
+                result.push({
+                    value: value,
+                    name: info.name,
+                    itemStyle: { color: info.color }
+                });
+            }
+            return result;
+        }
+        
         // 切换行星数据
-        function switchPlanet(planetName, charts) {
-            const data = planetData[planetName];
+        async function switchPlanet(planetName, charts, audioElement) {
+            const data = await fetchPlanetData(planetName);
+            
+            if (!data) {
+                console.error('无法获取行星数据');
+                return;
+            }
             
             // 更新温度
             charts.temperature.setOption({
@@ -1126,7 +1103,7 @@
             // 更新自转周期
             charts.rotation.setOption({
                 series: [{
-                    data: [{ value: data.rotationPeriod }]
+                    data: [{ value: data.rotation_period }]
                 }]
             });
             
@@ -1138,9 +1115,10 @@
             });
             
             // 更新大气成分
+            const atmosphereData = convertAtmosphereData(data.atmosphere);
             charts.atmosphere.setOption({
                 series: [{
-                    data: data.atmosphere
+                    data: atmosphereData
                 }]
             });
             
@@ -1163,19 +1141,15 @@
             
             // 更改行星颜色
             const planetModel = document.querySelector('.planet-model');
-            if (planetName === "Kepler-452b") {
-                planetModel.style.background = "radial-gradient(circle at 30% 30%, #4a6fa5, #1a3a69)";
-            } else if (planetName === "WASP-39 b") {
-                planetModel.style.background = "radial-gradient(circle at 30% 30%, #ff9966, #ff5e62)";
-            } else if (planetName === "HD 209458 b") {
-                planetModel.style.background = "radial-gradient(circle at 30% 30%, #ffcc00, #ff6600)";
-            } else if (planetName === "TRAPPIST-1e") {
-                planetModel.style.background = "radial-gradient(circle at 30% 30%, #66ccff, #3366ff)";
-            }
+            planetModel.style.background = planetColors[planetName] || planetColors["Kepler-452 b"];
+            
+            // 更新音频源 - 使用后端生成的音频
+            audioElement.src = `${API_BASE_URL}${data.audio_url}`;
+            audioElement.load();
         }
         
         // 页面加载完成后初始化
-        document.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('DOMContentLoaded', async () => {
             // 创建星空背景
             createStars();
             
@@ -1184,8 +1158,6 @@
             
             // 音频元素
             const audioElement = document.getElementById('planetAudio');
-            // 这里使用模拟音频，实际项目中替换为真实音频URL
-            audioElement.src = 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3';
             
             // 播放状态
             let isPlaying = false;
@@ -1201,12 +1173,19 @@
                     simulateAudioWaveform(charts.waveform, false);
                 } else {
                     // 播放
-                    audioElement.play();
+                    audioElement.play().catch(e => console.error('播放失败:', e));
                     playButton.innerHTML = '<i class="fas fa-pause"></i>';
                     isPlaying = true;
                     simulateAudioWaveform(charts.waveform, true);
                     animateSpectrum(charts.spectrum, true);
                 }
+            });
+            
+            // 音频结束事件
+            audioElement.addEventListener('ended', () => {
+                playButton.innerHTML = '<i class="fas fa-play"></i>';
+                isPlaying = false;
+                simulateAudioWaveform(charts.waveform, false);
             });
             
             // 音量控制
@@ -1217,7 +1196,7 @@
             
             // 行星选择事件
             const planetSelect = document.getElementById('planetSelect');
-            planetSelect.addEventListener('change', () => {
+            planetSelect.addEventListener('change', async () => {
                 // 暂停当前播放
                 if (isPlaying) {
                     audioElement.pause();
@@ -1226,12 +1205,12 @@
                     simulateAudioWaveform(charts.waveform, false);
                 }
                 
-                // 切换行星数据
-                switchPlanet(planetSelect.value, charts);
-                
-                // 更新音频源（实际项目中根据行星切换）
-                audioElement.src = 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3';
+                // 切换行星数据（包含音频源更新）
+                await switchPlanet(planetSelect.value, charts, audioElement);
             });
+            
+            // 初始化加载默认行星数据
+            await switchPlanet(planetSelect.value, charts, audioElement);
         });
     </script>
 </body>
